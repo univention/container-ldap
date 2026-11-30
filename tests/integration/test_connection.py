@@ -25,3 +25,7 @@ def test_connection(ldap_server, admin_dn, admin_password):
         else:
             print("Connection established!", flush=True)
             break
+
+
+def test_saml_sasl_plugin_is_loaded(connection):
+    assert "SAML" in connection.server.info.supported_sasl_mechanisms
