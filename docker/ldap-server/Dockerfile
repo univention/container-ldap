@@ -10,9 +10,7 @@ ARG UCS_BASE_IMAGE_TAG=5.2.7-build.20261203@sha256:a6d1a0de243c8c134d85fd84b0ece
 ARG UCS_BASE_IMAGE=gitregistry.knut.univention.de/univention/dev/projects/ucs-base-image/ucs-base
 
 ###############################################################################
-# Builder image for collecting Univention LDAP schema templates, base LDIFs
-# and certain libraries that are maintained by Univention for UCS
-# like cy2-saml
+# Builder image for collecting Univention LDAP schema templates and base LDIFs
 ###############################################################################
 
 FROM ${UCS_BASE_IMAGE}:${UCS_BASE_IMAGE_TAG} AS ucs_builder
@@ -35,10 +33,7 @@ RUN apt-get download \
     univention-saml-schema \
     univention-ldap-overlay-memberof \
     univention-ldap-acl-master \
-    univention-management-console-server \
-    liblasso3 \
-    libsasl2-modules-oauthbearer \
-    cy2-saml && \
+    univention-management-console-server && \
     (dpkg --force-all -i ./*.deb || true)
 
 ###############################################################################
@@ -84,12 +79,9 @@ RUN \
     libkrb5-26-heimdal \
     libkadm5srv8-heimdal \
     openssl \
-    # cy2-saml dependencies
-    libglib2.0-0 \
-    libxmlsec1-openssl \
-    # libsasl2-modules-oauthbearer dependencies
-    libjansson4 \
-    librhonabwy1.1 \
+    # SASL plugins for SAML and OAUTHBEARER
+    cy2-saml \
+    libsasl2-modules-oauthbearer \
     # for downloading SAML metadata on startup
     wget \
     ca-certificates \
@@ -101,7 +93,7 @@ RUN \
     echo "1" >/var/lib/univention-ldap-local/schema/id/id
 
 ###############################################################################
-# Copy LDAP config and libs from UCS builder image
+# Copy LDAP config from UCS builder image
 ###############################################################################
 # slapd.conf templates:
 COPY --from=ucs_builder /usr/share/univention-ldap/schema \
@@ -131,33 +123,14 @@ COPY --from=ucs_builder \
     /etc/univention/templates/files/etc/ldap/sasl2/slapd.conf \
     /etc/univention/templates/files/etc/ldap/sasl2/slapd.conf
 
-# UCS only libraries:
-COPY --from=ucs_builder \
-    /usr/lib/x86_64-linux-gnu/sasl2/libsaml.so.0.2.0 \
-    /usr/lib/x86_64-linux-gnu/sasl2/
-COPY --from=ucs_builder \
-    /usr/lib/x86_64-linux-gnu/sasl2/liboauthbearer.so \
-    /usr/lib/x86_64-linux-gnu/sasl2/
-
-# Only the UCS version of this library fits as libsaml linked against this
-# and otherwise dlopen(,) complains about 'undefined symbol'
-COPY --from=ucs_builder /usr/lib/liblasso.so.3.15.1  /usr/lib/
-
-# ldconfig doesn't create the following links as this directory
-# is not in any config under /etc/ld.so.conf.d/
-RUN ln -s /usr/lib/x86_64-linux-gnu/sasl2/libsaml.so.0.2.0 \
-    /usr/lib/x86_64-linux-gnu/sasl2/libsaml.so.0 \
-    \
-    && ln -s /usr/lib/x86_64-linux-gnu/sasl2/libsaml.so.0.2.0 \
-    /usr/lib/x86_64-linux-gnu/sasl2/libsaml.so \
-    \
+RUN \
     # The slapd postinst script starts the daemon directly via
     # /etc/init.d/slapd (not through invoke-rc.d), so it ignores
     # policy-rc.d. It needs to bind the privileged LDAP port, which
     # rootless buildkit's sandbox does not allow. Divert the init
     # script to a no-op for the duration of the install to prevent
     # the postinst from actually starting the daemon during the build.
-    && dpkg-divert --local --rename --add /etc/init.d/slapd \
+    dpkg-divert --local --rename --add /etc/init.d/slapd \
     && ln -s /bin/true /etc/init.d/slapd \
     && apt-get --assume-yes --verbose-versions --no-install-recommends install \
     slapd \

@@ -11,11 +11,7 @@ FROM ${UCS_BASE_IMAGE}:${UCS_BASE_IMAGE_TAG} AS build
 
 SHELL ["/bin/bash", "-euo", "pipefail", "-c"]
 
-WORKDIR /apt
-
 ###############################################################################
-# Install univention-directory-notifier
-
 # The following scripts get called during dpkg-install but are not required
 # in a container environment
 COPY fake.sh /usr/local/bin/call_joinscript
@@ -25,21 +21,13 @@ COPY fake.sh /usr/local/bin/systemctl
 COPY fake.sh /usr/local/bin/univention-config-registry
 
 RUN \
-  apt-get download \
-  libunivention-debug1 \
-  python3-univention-config-registry \
-  python3-univention-debhelper \
-  univention-directory-notifier && \
   mkdir /usr/share/univention-lib/ && \
   # The original file would source many bash-helper-functions not required here.
-  touch /usr/share/univention-lib/all.sh && \
-  dpkg --install --force-depends /apt/* && \
-  rm -rf /apt && \
-  dpkg-query -f '${Version}' -W univention-directory-notifier > /version
+  touch /usr/share/univention-lib/all.sh
 
 
 ###############################################################################
-# Second stage image to get rid of unneeded files
+# Final image
 
 FROM ${UCS_BASE_IMAGE}:${UCS_BASE_IMAGE_TAG} AS final
 
@@ -49,56 +37,41 @@ ARG LABEL_SOURCE=undefined
 ARG LABEL_VERSION=undefined
 
 SHELL ["/bin/bash", "-euo", "pipefail", "-c"]
+
+WORKDIR /apt
+
 RUN \
+  --mount=type=bind,from=build,source=/usr/local/bin,target=/usr/local/bin \
+  --mount=type=bind,from=build,source=/usr/share/univention-lib,target=/usr/share/univention-lib \
   DEBIAN_FRONTEND=noninteractive \
   apt-get --assume-yes --verbose-versions --no-install-recommends install \
   python3 \
   python3-ldap \
   python3-lazy-object-proxy \
   python3-six \
-  libunivention-config0
+  python3-univention-debhelper \
+  # dependencies of univention-directory-notifier
+  libldap-2.5-0 \
+  libunivention-config0 \
+  libunivention-debug1 \
+  && \
+  chown _apt . && \
+  # their dependencies would pull in a full UCS
+  apt-get download \
+  python3-univention-config-registry \
+  univention-directory-notifier \
+  && \
+  dpkg --install --force-depends ./*.deb && \
+  rm ./*.deb && \
+  # the postinst creates these empty files, but /var/lib/univention-ldap is a volume
+  rm -f \
+  /var/lib/univention-ldap/notify/transaction \
+  /var/lib/univention-ldap/notify/transaction.lock \
+  /var/lib/univention-ldap/schema/id/id \
+  /var/lib/univention-ldap/schema/md5 && \
+  dpkg-query -f '${Version}' -W univention-directory-notifier > /version
 
-# Copy python-univention-config-registry dependency for univention-translog
-COPY --from=build \
-  /usr/lib/python3/dist-packages/univention/config_registry/ \
-  /usr/lib/python3/dist-packages/univention/config_registry/
-
-COPY --from=build \
-  /usr/lib/python3/dist-packages/univention/config_registry_info.py \
-  /usr/lib/python3/dist-packages/univention/config_registry_info.py
-
-COPY --from=build \
-  /usr/lib/python3/dist-packages/univention/info_tools.py \
-  /usr/lib/python3/dist-packages/univention/info_tools.py
-
-# Why do we need this again?
-# Copy debhelper dependency for univention-translog
-COPY --from=build \
-  /usr/lib/python3/dist-packages/univention/debhelper.py \
-  /usr/lib/python3/dist-packages/univention/debhelper.py
-
-# Copy dependencies for univention-directory-notifier
-# libuniventiondebug.so.1.0.0 from libunivention-debug1
-COPY --from=build \
-  # from libunivention-debug1
-  /usr/lib/x86_64-linux-gnu/libuniventiondebug.so.1.0.* \
-  /usr/lib/x86_64-linux-gnu/
-
-# Copy translog import script
-# univention-directory-notifier
-COPY --from=build \
-  /usr/share/univention-directory-notifier/univention-translog \
-  /usr/share/univention-directory-notifier/
-
-# Copy daemon watching /var/lib/univention-ldap/listener/listener
-# univention-directory-notifier
-COPY --from=build \
-  /usr/sbin/univention-directory-notifier \
-  /usr/sbin/univention-directory-notifier
-
-COPY --from=build \
-  /version \
-  /version
+WORKDIR /
 
 # TODO: remove log-dir, when log-to-stdout has been released
 #   https://forge.univention.org/bugzilla/show_bug.cgi?id=52716
@@ -106,7 +79,7 @@ RUN \
   # Needed to help Python find the config_registry module in there.
   touch /usr/lib/python3/dist-packages/univention/__init__.py && \
   # Needed because the notifier creates its log-file in there.
-  mkdir /var/log/univention/ && \
+  mkdir -p /var/log/univention/ && \
   ln --symbolic \
   /dev/stdout \
   /var/log/univention/notifier.log && \
