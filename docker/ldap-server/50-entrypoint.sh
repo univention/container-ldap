@@ -27,6 +27,10 @@ setup_symlinks() {
   fi
   if [ ! -L /var/lib/univention-ldap/schema ]
   then
+    if [ -d /var/lib/univention-ldap/schema ]
+    then
+      find /var/lib/univention-ldap/schema -depth -type d -empty -delete
+    fi
     ln --symbolic /var/lib/univention-ldap-local/schema /var/lib/univention-ldap/
   fi
 }
