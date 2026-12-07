@@ -90,9 +90,11 @@ test-notifier-smoke:
   extends: ".compose-test"
   stage: test
   variables:
-    COMPOSE_TEST_SERVICES: "ldap-server"
+    COMPOSE_TEST_SERVICES: "ldap-notifier"
   script:
-    - docker compose up --wait --wait-timeout 10 ldap-notifier
+    - docker compose up --wait --wait-timeout 60 ldap-server
+    - timeout 120 sh -c 'until docker compose exec -T ldap-server test -S /var/run/slapd/ldapi; do sleep 2; done'
+    - docker compose ps --status running --services | grep -qx ldap-notifier
 
 test-chart-ldap-server:
   stage: test

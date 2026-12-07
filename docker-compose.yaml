@@ -55,6 +55,7 @@ services:
       - ./tests/base-defaults.conf:/etc/univention/base.conf:ro
       - ${LDAP_SOCKET_LOCATION:-ldap-socket}:/var/lib/univention-ldap/slapd-sock/:rw
       - ldap-run:/var/run/slapd/:rw
+      - ldap-data:/var/lib/univention-ldap/:rw
       - ldap-listener:/var/lib/univention-ldap/listener/:rw
 
   ldap-notifier:
@@ -66,6 +67,7 @@ services:
       context: ./docker/ldap-notifier
     volumes:
       - ldap-run:/var/run/slapd/:rw
+      - ldap-data:/var/lib/univention-ldap/:rw
       - ldap-listener:/var/lib/univention-ldap/listener/:rw
 
   nats:
@@ -169,6 +171,7 @@ secrets:
     file: ssl/dh_2048.pem
 
 volumes:
+  ldap-data:
   ldap-listener:
   ldap-run:
   ldap-socket:
