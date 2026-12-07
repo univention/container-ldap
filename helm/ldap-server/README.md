@@ -611,6 +611,15 @@ null
 			<td></td>
 		</tr>
 		<tr>
+			<td>ldapServer.leaderElector.catchUpTimeoutSeconds</td>
+			<td>int</td>
+			<td><pre lang="json">
+60
+</pre>
+</td>
+			<td>Seconds a primary waits to catch up with the last leader before taking over anyway, without LDAP writes    meanwhile. Set it to 0 after restoring the primaries from a backup, or delete the lease, which survives    "helm uninstall".</td>
+		</tr>
+		<tr>
 			<td>ldapServer.leaderElector.extraEnvVars</td>
 			<td>list</td>
 			<td><pre lang="json">
@@ -680,7 +689,7 @@ null
 10
 </pre>
 </td>
-			<td></td>
+			<td>Seconds the leader waits between renewals. Keep it a few seconds below leaseDurationSeconds, each renewal    also reads the contextCSN from slapd, which can take up to 2 seconds.</td>
 		</tr>
 		<tr>
 			<td>ldapServer.leaderElector.retryPeriodSeconds</td>

@@ -477,7 +477,13 @@ ldapServer:
     leaseName: "ldap-primary-leader"
     leaseDurationSeconds: 15
     retryPeriodSeconds: 5
+    # -- Seconds the leader waits between renewals. Keep it a few seconds below leaseDurationSeconds, each renewal
+    #    also reads the contextCSN from slapd, which can take up to 2 seconds.
     renewDeadlineSeconds: 10
+    # -- Seconds a primary waits to catch up with the last leader before taking over anyway, without LDAP writes
+    #    meanwhile. Set it to 0 after restoring the primaries from a backup, or delete the lease, which survives
+    #    "helm uninstall".
+    catchUpTimeoutSeconds: 60
   # Configuration regarding OpenLDAP
   config:
     # -- Seconds between syncrepl reconnect attempts of primaries and secondaries after a replication error.

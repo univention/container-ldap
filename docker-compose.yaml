@@ -70,6 +70,28 @@ services:
       - ldap-data:/var/lib/univention-ldap/:rw
       - ldap-listener:/var/lib/univention-ldap/listener/:rw
 
+  # Checks that the leader elector reads the contextCSN through the ldapi socket with SASL EXTERNAL.
+  # The result is empty because slapd runs without syncprov here, None means the read failed.
+  leader-elector-check:
+    platform: linux/amd64
+    image: "gitregistry.knut.univention.de/univention/dev/nubus-for-k8s/ldap/ldap-server-elector:${IMAGE_TAG:-latest}"
+    build:
+      context: ./docker/leader-elector
+    profiles:
+      - test
+    # Same user as slapd, which only grants its owner access to the socket.
+    user: "0:0"
+    entrypoint:
+      - "/app/.venv/bin/python"
+      - "-c"
+      - |
+        import sys, leader_elector
+        csn = leader_elector.read_context_csn("ldapi:///var/run/slapd/ldapi", "dc=univention-organization,dc=intranet")
+        print("contextCSN:", csn)
+        sys.exit(csn is None)
+    volumes:
+      - ldap-run:/var/run/slapd/:ro
+
   nats:
     image: "nats:latest@sha256:4b83414183aa5fb87cd164962c47eaffd214e84668dc4fa4f1d4c44a3e765ee8"
     environment:

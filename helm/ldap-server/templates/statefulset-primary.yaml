@@ -387,6 +387,12 @@ spec:
               value: {{ .Values.ldapServer.leaderElector.retryPeriodSeconds | quote }}
             - name: RENEW_DEADLINE_SECONDS
               value: {{ .Values.ldapServer.leaderElector.renewDeadlineSeconds | quote }}
+            - name: CATCHUP_TIMEOUT_SECONDS
+              value: {{ .Values.ldapServer.leaderElector.catchUpTimeoutSeconds | quote }}
+            - name: REPLICA_COUNT
+              value: {{ include "ldap-server.replicaCountPrimary" . | quote }}
+            - name: LDAP_BASE_DN
+              value: {{ include "nubusTemplates.ldapServer.ldap.baseDn" . | quote }}
           {{- with .Values.ldapServer.leaderElector.extraEnvVars }}
             {{- . | toYaml | nindent 12 }}
           {{- end }}
@@ -396,6 +402,10 @@ spec:
           volumeMounts:
             - name: "shared-data"
               mountPath: /var/lib/univention-ldap
+              readOnly: true
+            {{- /* The elector reads the contextCSN through slapd's ldapi socket with SASL EXTERNAL. */}}
+            - name: "shared-run"
+              mountPath: /var/run/slapd
               readOnly: true
       volumes:
         {{- if not .Values.persistence.enabled }}
