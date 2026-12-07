@@ -220,7 +220,7 @@ data:
       credentials=$SYNC_PASSWORD
       schemachecking=off
       scope=sub
-      retry="60 +"
+      retry="{{ int .Values.ldapServer.config.syncreplRetrySeconds }} +"
     updateref $PRIMARY_LDAP_URI
     # overlay chain
     # chain-uri $PRIMARY_LDAP_URI

@@ -480,6 +480,9 @@ ldapServer:
     renewDeadlineSeconds: 10
   # Configuration regarding OpenLDAP
   config:
+    # -- Seconds between syncrepl reconnect attempts of primaries and secondaries after a replication error.
+    syncreplRetrySeconds: 5
+
     # -- Base DN of the LDAP directory
     #ldapBaseDn: "dc=univention-organization,dc=intranet"
     ldapBaseDn: ""

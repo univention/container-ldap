@@ -193,7 +193,7 @@ data:
       credentials=$SYNC_PASSWORD
       schemachecking=on
       scope=sub
-      retry="60 +"
+      retry="{{ int .Values.ldapServer.config.syncreplRetrySeconds }} +"
 
     multiprovider on
     {{- end }}

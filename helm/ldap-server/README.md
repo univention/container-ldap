@@ -539,6 +539,15 @@ false
 			<td>A comma separated list of SAML2 Service Provider URLs (must be defined) samlServiceProviders: "http://myportal.local:8000/univention/saml/metadata,http://myportal.local:8000/auth/realms/ucs"</td>
 		</tr>
 		<tr>
+			<td>ldapServer.config.syncreplRetrySeconds</td>
+			<td>int</td>
+			<td><pre lang="json">
+5
+</pre>
+</td>
+			<td>Seconds between syncrepl reconnect attempts of primaries and secondaries after a replication error.</td>
+		</tr>
+		<tr>
 			<td>ldapServer.config.updateIndexOnStartup</td>
 			<td>bool</td>
 			<td><pre lang="json">
