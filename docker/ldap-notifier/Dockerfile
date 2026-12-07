@@ -64,11 +64,9 @@ RUN \
   dpkg --install --force-depends ./*.deb && \
   rm ./*.deb && \
   # the postinst creates these empty files, but /var/lib/univention-ldap is a volume
-  rm -f \
-  /var/lib/univention-ldap/notify/transaction \
-  /var/lib/univention-ldap/notify/transaction.lock \
-  /var/lib/univention-ldap/schema/id/id \
-  /var/lib/univention-ldap/schema/md5 && \
+  rm -rf \
+  /var/lib/univention-ldap/notify \
+  /var/lib/univention-ldap/schema && \
   dpkg-query -f '${Version}' -W univention-directory-notifier > /version
 
 WORKDIR /
