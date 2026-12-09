@@ -147,6 +147,22 @@ Fails if replica count exceeds 2.
 {{- end -}}
 {{- end -}}
 
+{{- /*
+Name of the lease the primaries elect their leader with. Unique per release.
+*/ -}}
+{{- define "ldap-server.leaderElector.leaseName" -}}
+{{- .Values.ldapServer.leaderElector.leaseName | default (printf "%s-primary-leader" (include "common.names.fullname" .)) -}}
+{{- end -}}
+
+{{- /*
+Lease name of chart versions that shared one lease per namespace. The elector waits for a leader that still holds
+it, so the primaries don't both lead while a rolling update moves them to the new lease.
+Remove it, its Role rule and LEGACY_LEASE_NAME once upgrades from those versions are no longer supported.
+*/ -}}
+{{- define "ldap-server.leaderElector.legacyLeaseName" -}}
+ldap-primary-leader
+{{- end -}}
+
 {{- define "ldap-server.replicaCountSecondary" -}}
 {{- if and .Values.replicaCountSecondary (gt (int .Values.replicaCountSecondary) 1) -}}
 {{- int .Values.replicaCountSecondary -}}

@@ -24,6 +24,7 @@ class Settings(BaseSettings):
     pod_namespace: str
     pod_name: str
     lease_name: str
+    legacy_lease_name: str | None = None
     lease_duration_seconds: int
     retry_period_seconds: int
     renew_deadline_seconds: int
@@ -177,6 +178,49 @@ class LDAPLeaderElector:
         logger.warning("Behind the last leader, waited %ds: local=%s leader=%s", waited, local_csn, published)
         return False
 
+    def is_held_by_another_pod(self, lease: client.V1Lease) -> bool:
+        """Check whether another pod holds the lease and renewed it recently enough.
+
+        Args:
+            lease: The lease to check.
+
+        Returns:
+            True if the lease is valid and held by someone else.
+        """
+        if lease.spec.holder_identity in (None, self.settings.pod_name) or lease.spec.renew_time is None:
+            return False
+        renewed_ago = datetime.now(timezone.utc) - lease.spec.renew_time.replace(tzinfo=timezone.utc)
+        return renewed_ago <= timedelta(seconds=self.settings.lease_duration_seconds)
+
+    def legacy_leader(self) -> str | None:
+        """Find a primary of this StatefulSet that still leads through the legacy lease.
+
+        Only needed to upgrade from chart versions that used the shared "ldap-primary-leader" lease. Remove it with
+        LEGACY_LEASE_NAME once upgrades from those versions are no longer supported.
+
+        Returns:
+            The name of that pod, or None if there is none.
+        """
+        name = self.settings.legacy_lease_name
+        if not name or name == self.settings.lease_name:
+            return None
+        try:
+            lease = self.coordination_api.read_namespaced_lease(name=name, namespace=self.settings.pod_namespace)
+        except ApiException as e:
+            if e.status == 404:
+                return None
+            if e.status == 403:
+                # A Role without access to the legacy lease won't fix itself, so don't block the election forever.
+                logger.warning("Not allowed to read the legacy lease %s, ignoring it", name)
+                return None
+            logger.error("Failed to read the legacy lease %s, not taking over: %s", name, e.reason)
+            raise
+        holder = lease.spec.holder_identity
+        statefulset = self.settings.pod_name.rsplit("-", 1)[0]
+        if not holder or holder.rsplit("-", 1)[0] != statefulset or not self.is_held_by_another_pod(lease):
+            return None
+        return holder
+
     def ensure_lease(self):
         """Ensure the lease exists"""
         try:
@@ -207,15 +251,17 @@ class LDAPLeaderElector:
             lease = self.coordination_api.read_namespaced_lease(
                 name=self.settings.lease_name, namespace=self.settings.pod_namespace
             )
-            current_time = datetime.now(timezone.utc)
-
             # If we're not the current holder, we can only acquire if the lease has expired
-            if lease.spec.holder_identity != self.settings.pod_name:
-                if lease.spec.renew_time is not None and current_time - lease.spec.renew_time.replace(
-                    tzinfo=timezone.utc
-                ) <= timedelta(seconds=self.settings.lease_duration_seconds):
-                    # Lease is still valid and held by someone else
-                    self.behind_since = None
+            if self.is_held_by_another_pod(lease):
+                self.behind_since = None
+                self.ensure_pod_is_hot_standby()
+                return False
+
+            # ensure_lease creates the lease with us as holder, so a lease we never renewed doesn't count as ours
+            if lease.spec.holder_identity != self.settings.pod_name or lease.spec.renew_time is None:
+                legacy_leader = self.legacy_leader()
+                if legacy_leader:
+                    logger.info("Waiting for %s to give up the legacy lease", legacy_leader)
                     self.ensure_pod_is_hot_standby()
                     return False
 

@@ -474,7 +474,8 @@ ldapServer:
     #   - name: FOO
     #     value: "bar"
     extraEnvVars: []
-    leaseName: "ldap-primary-leader"
+    # -- Name of the lease used for the leader election. Defaults to the full name of the release followed by "-primary-leader".
+    leaseName: ""
     leaseDurationSeconds: 15
     retryPeriodSeconds: 5
     # -- Seconds the leader waits between renewals. Keep it a few seconds below leaseDurationSeconds, each renewal

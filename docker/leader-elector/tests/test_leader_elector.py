@@ -7,6 +7,7 @@ from unittest.mock import MagicMock
 import leader_elector
 import pytest
 from kubernetes import client
+from kubernetes.client.rest import ApiException
 from leader_elector import CSN_ANNOTATION, LDAPLeaderElector, Settings, is_caught_up
 
 OLD_1 = "20261207122854.561379Z#000000#001#000000"
@@ -182,3 +183,50 @@ def test_release_publishes_the_csn_for_the_next_leader(local_csn, expected):
     lease = api.replace_namespaced_lease.call_args.kwargs["body"]
     assert lease.spec.holder_identity is None
     assert lease.metadata.annotations[CSN_ANNOTATION] == expected
+
+
+def make_legacy_elector() -> tuple[LDAPLeaderElector, MagicMock]:
+    """Create an elector of the release "release" that still knows the legacy lease."""
+    elector, api = make_elector()
+    elector.settings.pod_name = "release-ldap-server-primary-1"
+    elector.settings.lease_name = "release-ldap-server-primary-leader"
+    elector.settings.legacy_lease_name = "ldap-primary-leader"
+    return elector, api
+
+
+def legacy_response(legacy: tuple[str, int] | ApiException) -> client.V1Lease | ApiException:
+    """Build the legacy lease from (holder, renewed_ago) when the test runs, so renew_time is not stale."""
+    return legacy if isinstance(legacy, ApiException) else make_lease(*legacy, published=None)
+
+
+@pytest.mark.parametrize(
+    ("legacy", "expected"),
+    [
+        (("release-ldap-server-primary-0", 5), "release-ldap-server-primary-0"),
+        (("release-ldap-server-primary-0", 60), None),
+        (("other-ldap-server-primary-0", 5), None),
+        (ApiException(status=404), None),
+        (ApiException(status=403), None),
+    ],
+    ids=["held", "expired", "other-release", "missing", "forbidden"],
+)
+def test_legacy_leader(legacy, expected):
+    elector, api = make_legacy_elector()
+    api.read_namespaced_lease.side_effect = [legacy_response(legacy)]
+
+    assert elector.legacy_leader() == expected
+
+
+@pytest.mark.parametrize(
+    "legacy",
+    [("release-ldap-server-primary-0", 5), ApiException(status=500)],
+    ids=["held", "unreadable"],
+)
+def test_a_new_lease_is_not_taken_while_the_legacy_lease_may_be_held(legacy):
+    elector, api = make_legacy_elector()
+    elector.read_local_context_csn = lambda: None
+    created_by_ensure_lease = make_lease("release-ldap-server-primary-1", None, None)
+    api.read_namespaced_lease.side_effect = [created_by_ensure_lease, legacy_response(legacy)]
+
+    assert elector.acquire_or_renew() is False
+    api.replace_namespaced_lease.assert_not_called()

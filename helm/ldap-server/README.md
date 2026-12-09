@@ -677,10 +677,10 @@ null
 			<td>ldapServer.leaderElector.leaseName</td>
 			<td>string</td>
 			<td><pre lang="json">
-"ldap-primary-leader"
+""
 </pre>
 </td>
-			<td></td>
+			<td>Name of the lease used for the leader election. Defaults to the full name of the release followed by "-primary-leader".</td>
 		</tr>
 		<tr>
 			<td>ldapServer.leaderElector.renewDeadlineSeconds</td>

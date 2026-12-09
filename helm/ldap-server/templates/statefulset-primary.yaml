@@ -380,7 +380,11 @@ spec:
                 fieldRef:
                   fieldPath: metadata.namespace
             - name: LEASE_NAME
-              value: {{ .Values.ldapServer.leaderElector.leaseName | quote }}
+              value: {{ include "ldap-server.leaderElector.leaseName" . | quote }}
+            {{- if ne (include "ldap-server.leaderElector.leaseName" .) (include "ldap-server.leaderElector.legacyLeaseName" .) }}
+            - name: LEGACY_LEASE_NAME
+              value: {{ include "ldap-server.leaderElector.legacyLeaseName" . | quote }}
+            {{- end }}
             - name: LEASE_DURATION_SECONDS
               value: {{ .Values.ldapServer.leaderElector.leaseDurationSeconds | quote }}
             - name: RETRY_PERIOD_SECONDS
