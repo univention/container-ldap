@@ -44,7 +44,7 @@ class TestLeaderElectionLease(Base):
         assert env["LEASE_NAME"] == "release-name-ldap-server-primary-leader"
         assert env["LEGACY_LEASE_NAME"] == "ldap-primary-leader"
         assert grants == {
-            "release-name-ldap-server-primary-leader": {"get", "update", "watch"},
+            "release-name-ldap-server-primary-leader": {"get", "update"},
             "ldap-primary-leader": {"get"},
         }
 
@@ -55,4 +55,4 @@ class TestLeaderElectionLease(Base):
 
         assert env["LEASE_NAME"] == "ldap-primary-leader"
         assert "LEGACY_LEASE_NAME" not in env
-        assert grants == {"ldap-primary-leader": {"get", "update", "watch"}}
+        assert grants == {"ldap-primary-leader": {"get", "update"}}

@@ -9,7 +9,7 @@ from collections.abc import Iterable
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from kubernetes import client, config, watch
+from kubernetes import client, config
 from kubernetes.client.rest import ApiException
 from ldap3 import BASE, EXTERNAL, NONE, SASL, Connection, Server
 from pydantic_settings import BaseSettings
@@ -283,20 +283,6 @@ class LDAPLeaderElector:
         except ApiException as e:
             logger.error(f"Failed to acquire/renew lease: {e}")
             return False
-
-    def watch_lease(self):
-        """Watch for lease changes"""
-        w = watch.Watch()
-        for event in w.stream(
-            self.coordination_api.list_namespaced_lease,
-            namespace=self.settings.pod_namespace,
-            field_selector=f"metadata.name={self.settings.lease_name}",
-        ):
-            if not self.running:
-                w.stop()
-                return
-            # Handle lease changes and attempt to acquire when appropriate
-            self.handle_lease_event(event)
 
     def update_pod_leader_label(self, is_leader):
         """Update the pod's leader label for administrative visibility"""
