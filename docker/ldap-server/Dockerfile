@@ -165,13 +165,14 @@ WORKDIR /src
 COPY Pipfile Pipfile.lock ./
 # The Python 3.13 of UCS 5.3 marks the system site-packages as externally managed (PEP 668),
 # and pipenv sync --system installs into them.
+# Debian-packaged modules such as pyasn1_modules have no RECORD file, so pip installs over them.
 
 ###############################################################################
 # Test image
 ###############################################################################
 FROM base AS pytest
 
-RUN PIP_BREAK_SYSTEM_PACKAGES=1 pipenv sync --dev --system \
+RUN PIP_BREAK_SYSTEM_PACKAGES=1 PIP_IGNORE_INSTALLED=1 pipenv sync --dev --system \
     && rm -r ~/.cache
 
 WORKDIR /src/docker/ldap-server
@@ -184,7 +185,7 @@ CMD ["pytest"]
 ###############################################################################
 FROM base AS final
 
-RUN PIP_BREAK_SYSTEM_PACKAGES=1 pipenv sync --system \
+RUN PIP_BREAK_SYSTEM_PACKAGES=1 PIP_IGNORE_INSTALLED=1 pipenv sync --system \
     && rm -r ~/.cache
 
 # bind9 arrives as a hard dependency of python3-univention-lib, which only calls
