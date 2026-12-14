@@ -30,8 +30,6 @@ RUN apt-get download \
     univention-self-service-passwordreset-umc \
     univention-ldap-config \
     univention-ldap-server \
-    univention-saml-schema \
-    univention-ldap-overlay-memberof \
     univention-ldap-acl-master \
     univention-management-console-server && \
     (dpkg --force-all -i ./*.deb || true)
@@ -64,8 +62,8 @@ RUN \
     apt-get --assume-yes --verbose-versions --no-install-recommends install \
     # Slapd Debian dependencies, some of them could be removed later
     libltdl7 \
-    libodbc1 \
-    libperl5.36 \
+    libodbc2 \
+    libperl5.40 \
     libwrap0 \
     psmisc \
     perl \
