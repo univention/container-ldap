@@ -71,7 +71,7 @@ services:
       - ldap-listener:/var/lib/univention-ldap/listener/:rw
 
   nats:
-    image: "nats:latest@sha256:4b83414183aa5fb87cd164962c47eaffd214e84668dc4fa4f1d4c44a3e765ee8"
+    image: "nats:latest@sha256:6d7d130826bfe0aab94096ad635de3475b963b128e0a5788ba84fe9f76c51961"
     environment:
       jetstream: "enabled"
     ports:
@@ -117,7 +117,7 @@ services:
       - "./pyproject.toml:/app/pyproject.toml"
 
   test-chart-ldap-server:
-    image: "gitregistry.knut.univention.de/univention/dev/nubus-for-k8s/common-helm/testrunner:0.30.1@sha256:c11f2d5210be69da131df071a442bfef55ff5892734b33718523579a74193602"
+    image: "gitregistry.knut.univention.de/univention/dev/nubus-for-k8s/common-helm/testrunner:0.30.2@sha256:ddbefe5c47007c0a95ca9fb9052a920bfc5c80fb03f254bd6f5fd532c60c425b"
     pull_policy: "if_not_present"
     command: "pytest tests/helm/chart"
     profiles:
@@ -127,7 +127,7 @@ services:
       - "./tests/chart/ldap-server/:/app/tests/helm/chart"
 
   test-chart-ldap-notifier:
-    image: "gitregistry.knut.univention.de/univention/dev/nubus-for-k8s/common-helm/testrunner:0.30.1@sha256:c11f2d5210be69da131df071a442bfef55ff5892734b33718523579a74193602"
+    image: "gitregistry.knut.univention.de/univention/dev/nubus-for-k8s/common-helm/testrunner:0.30.2@sha256:ddbefe5c47007c0a95ca9fb9052a920bfc5c80fb03f254bd6f5fd532c60c425b"
     pull_policy: "if_not_present"
     command: "pytest tests/helm/chart"
     profiles:
