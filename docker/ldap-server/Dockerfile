@@ -163,13 +163,15 @@ RUN ln -s /opt/univention/ldap-tools/sync_ldap_indexes.py /usr/bin/sync-ldap-ind
 ###############################################################################
 WORKDIR /src
 COPY Pipfile Pipfile.lock ./
+# The Python 3.13 of UCS 5.3 marks the system site-packages as externally managed (PEP 668),
+# and pipenv sync --system installs into them.
 
 ###############################################################################
 # Test image
 ###############################################################################
 FROM base AS pytest
 
-RUN pipenv sync --dev --system \
+RUN PIP_BREAK_SYSTEM_PACKAGES=1 pipenv sync --dev --system \
     && rm -r ~/.cache
 
 WORKDIR /src/docker/ldap-server
@@ -182,7 +184,7 @@ CMD ["pytest"]
 ###############################################################################
 FROM base AS final
 
-RUN pipenv sync --system \
+RUN PIP_BREAK_SYSTEM_PACKAGES=1 pipenv sync --system \
     && rm -r ~/.cache
 
 # bind9 arrives as a hard dependency of python3-univention-lib, which only calls
