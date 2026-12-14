@@ -4,7 +4,7 @@
 ###############################################################################
 # Dockerfile for the univention-directory-notifier
 
-ARG UCS_BASE_IMAGE_TAG=5.2.7-build.20261203@sha256:a6d1a0de243c8c134d85fd84b0ecec3cef3d02269e3472079fbc6a2b0a3621c8
+ARG UCS_BASE_IMAGE_TAG=5.3.0-build.20261203@sha256:b507d3a36e6a0750a9f9e72fc24c5b6c04b012650d70fb20bc82bdb4eb8d10ab
 ARG UCS_BASE_IMAGE=gitregistry.knut.univention.de/univention/dev/projects/ucs-base-image/ucs-base
 
 FROM ${UCS_BASE_IMAGE}:${UCS_BASE_IMAGE_TAG} AS build
