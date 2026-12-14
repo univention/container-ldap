@@ -17,6 +17,7 @@ RUN apt-get -qq update \
   build-essential \
   python3-dev \
   libldap2-dev \
+  libsasl2-dev \
   && rm -fr /var/lib/apt/lists/* /var/cache/apt/archives/*
 
 ENV \
