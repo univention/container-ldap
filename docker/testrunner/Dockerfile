@@ -13,6 +13,9 @@ WORKDIR ${WORKDIR}
 RUN apt-get -qq update \
   && apt-get --assume-yes --verbose-versions --no-install-recommends install \
   python3-pip \
+  # ldap0 and msgpack have no wheels for Python 3.13, so poetry compiles them
+  build-essential \
+  python3-dev \
   libldap2-dev \
   && rm -fr /var/lib/apt/lists/* /var/cache/apt/archives/*
 
