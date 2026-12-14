@@ -128,7 +128,9 @@ RUN \
     # rootless buildkit's sandbox does not allow. Divert the init
     # script to a no-op for the duration of the install to prevent
     # the postinst from actually starting the daemon during the build.
-    dpkg-divert --local --rename --add /etc/init.d/slapd \
+    # The UCS 5.3 base image has no /etc/init.d.
+    mkdir -p /etc/init.d \
+    && dpkg-divert --local --rename --add /etc/init.d/slapd \
     && ln -s /bin/true /etc/init.d/slapd \
     && apt-get --assume-yes --verbose-versions --no-install-recommends install \
     slapd \
