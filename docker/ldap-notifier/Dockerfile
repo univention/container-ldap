@@ -51,7 +51,7 @@ RUN \
   python3-six \
   python3-univention-debhelper \
   # dependencies of univention-directory-notifier
-  libldap-2.5-0 \
+  libldap2 \
   libunivention-config0 \
   libunivention-debug1 \
   && \
