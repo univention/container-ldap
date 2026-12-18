@@ -1630,7 +1630,7 @@ null
 			<td>waitForDependency.image.tag</td>
 			<td>string</td>
 			<td><pre lang="json">
-"0.36.25@sha256:450275de2df6e32c749a0ceb19cd5a3da80cd6da4152e5719a1b212ad35b94dd"
+"0.36.26@sha256:21e8ad120246fabbceac9da284e3c9243ed6b859eccb55139f5e18b70356a6c3"
 </pre>
 </td>
 			<td></td>
