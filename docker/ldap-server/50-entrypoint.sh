@@ -56,6 +56,45 @@ setup_slapd_conf() {
     | ucr-light-filter > /etc/ldap/slapd.conf
 }
 
+# Fetches an identity provider document (SAML metadata, OIDC JWKS) at startup.
+# The identity provider is usually restarted together with the LDAP server
+# (one Helm upgrade or Flux rollout), so it may be unreachable for minutes. A
+# few quick attempts made the container exit and crashloop with a growing
+# back-off long after the identity provider was back. Retry until
+# IDP_METADATA_FETCH_TIMEOUT seconds have passed (keep it below the
+# startupProbe's budget), then exit as before.
+# Arguments: host header, URL, output file, what (for the log)
+fetch_idp_document() {
+  local host="$1" url="$2" output="$3" what="$4"
+  local timeout="${IDP_METADATA_FETCH_TIMEOUT:-180}"
+  local deadline=$(( SECONDS + timeout ))
+  local attempt=0
+
+  echo "Trying to fetch ${what} from ${url} (waiting up to ${timeout}s)"
+  while true; do
+    attempt=$(( attempt + 1 ))
+    # 'Connection refused' is not retried by `wget --tries=X` hence the loop
+    if wget \
+        --quiet \
+        --timeout=3 \
+        --tries=1 \
+        --header="Host: ${host}" \
+        --output-document="${output}" \
+        "${url}"; then
+      echo "Successfully set ${what} in ${output}"
+      return 0
+    fi
+    if (( SECONDS >= deadline )); then
+      echo "Error: Failed to fetch ${what} from ${url} within ${timeout}s (${attempt} attempts)" >&2
+      return 1
+    fi
+    if (( attempt % 6 == 0 )); then
+      echo "Still waiting for ${what} from ${url} (${attempt} attempts)"
+    fi
+    sleep 5
+  done
+}
+
 fetch_saml_metadata() {
   mkdir -p /usr/share/saml/idp
 
@@ -69,32 +108,7 @@ fetch_saml_metadata() {
     SAML_METADATA_BASE=/usr/share/saml/idp
     SAML_METADATA_PATH="${SAML_METADATA_BASE}/${SAML_HOST}.xml"
 
-    echo "Trying to fetch SAML metadata from ${DOWNLOAD_URL}"
-    result=1
-    counter=3
-    # 'Connection refused' is not retried by `wget --tries=X` hence the loop
-    while [[ ${result} -gt 0 && ${counter} -gt 0 ]]; do
-      {
-          wget \
-            --quiet \
-            --timeout=3 \
-            --tries=2 \
-            --header="Host: ${SAML_HOST}" \
-            --output-document="${SAML_METADATA_PATH}" \
-            "${DOWNLOAD_URL}" \
-          && result=0
-      } || true
-
-      counter=$((counter-1))
-      sleep 3
-    done
-
-    if [[ ${result} -gt 0 ]]; then
-      echo "Error: Failed to fetch SAML metadata from ${DOWNLOAD_URL}" >&2
-      exit 255
-    fi
-
-    echo "Successfully set SAML metadata in ${SAML_METADATA_PATH}"
+    fetch_idp_document "${SAML_HOST}" "${DOWNLOAD_URL}" "${SAML_METADATA_PATH}" "SAML metadata" || exit 255
   fi
 }
 
@@ -109,32 +123,7 @@ setup_oidc() {
     OIDC_JWKS_BASE="/usr/share/oidc/"
     OIDC_JWKS_PATH="${OIDC_JWKS_BASE}/trusted.jwks"
 
-    echo "Trying to fetch OIDC JWKS from ${DOWNLOAD_URL}"
-    result=1
-    counter=3
-    # 'Connection refused' is not retried by `wget --tries=X` hence the loop
-    while [[ ${result} -gt 0 && ${counter} -gt 0 ]]; do
-      {
-          wget \
-            --quiet \
-            --timeout=3 \
-            --tries=2 \
-            --header="Host: ${OIDC_HOST}" \
-            --output-document="${OIDC_JWKS_PATH}" \
-            "${DOWNLOAD_URL}" \
-          && result=0
-      } || true
-
-      counter=$((counter-1))
-      sleep 3
-    done
-
-    if [[ ${result} -gt 0 ]]; then
-      echo "Error: Failed to fetch OIDC JWKS from ${DOWNLOAD_URL}" >&2
-      exit 255
-    fi
-
-    echo "Successfully set OIDC JWKS in ${OIDC_JWKS_PATH}"
+    fetch_idp_document "${OIDC_HOST}" "${DOWNLOAD_URL}" "${OIDC_JWKS_PATH}" "OIDC JWKS" || exit 255
   fi
 }
 

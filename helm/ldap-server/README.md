@@ -485,6 +485,15 @@ false
 			<td>LDAP admin user secret configuration</td>
 		</tr>
 		<tr>
+			<td>ldapServer.config.idpMetadataFetchTimeoutSeconds</td>
+			<td>int</td>
+			<td><pre lang="json">
+180
+</pre>
+</td>
+			<td>How long the LDAP server waits at startup for the identity provider's SAML metadata and OIDC JWKS, in seconds. The identity provider (Keycloak) is often restarted together with the LDAP server; when the time is up, the container exits and Kubernetes restarts it. Keep it below the startupProbe's budget (initialDelaySeconds + failureThreshold * periodSeconds, 215 seconds by default), or the probe restarts the container while it waits.</td>
+		</tr>
+		<tr>
 			<td>ldapServer.config.ldapBaseDn</td>
 			<td>string</td>
 			<td><pre lang="json">

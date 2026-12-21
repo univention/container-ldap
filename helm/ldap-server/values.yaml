@@ -483,6 +483,13 @@ ldapServer:
     # -- Seconds between syncrepl reconnect attempts of primaries and secondaries after a replication error.
     syncreplRetrySeconds: 5
 
+    # -- How long the LDAP server waits at startup for the identity provider's SAML metadata
+    # and OIDC JWKS, in seconds. The identity provider (Keycloak) is often restarted together with
+    # the LDAP server; when the time is up, the container exits and Kubernetes restarts it. Keep it
+    # below the startupProbe's budget (initialDelaySeconds + failureThreshold * periodSeconds,
+    # 215 seconds by default), or the probe restarts the container while it waits.
+    idpMetadataFetchTimeoutSeconds: 180
+
     # -- Base DN of the LDAP directory
     #ldapBaseDn: "dc=univention-organization,dc=intranet"
     ldapBaseDn: ""
