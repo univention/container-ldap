@@ -1359,14 +1359,14 @@ testing = ["fields", "hunter", "process-tests", "pytest-xdist", "virtualenv"]
 
 [[package]]
 name = "pytest-helm"
-version = "0.30.2"
+version = "0.30.4"
 description = "pytest fixtures and helpers helpers to unittest helm charts"
 optional = false
 python-versions = ">=3.10"
 groups = ["dev"]
 files = [
-    {file = "pytest_helm-0.30.2-py3-none-any.whl", hash = "sha256:42e5d662f57e0877648b3072bfeebe3ac74325ae5fb87b8dfffe4ec59a2d884b"},
-    {file = "pytest_helm-0.30.2.tar.gz", hash = "sha256:382cf5177c9226def45329d282048d628c75b6e548842e5d9a4642cd4970db41"},
+    {file = "pytest_helm-0.30.4-py3-none-any.whl", hash = "sha256:c091325ecef5f60675c61fb26b1eb80896e07e67ad1ed32c502994dfea2fa5f8"},
+    {file = "pytest_helm-0.30.4.tar.gz", hash = "sha256:182516cb50b6f21708eb045f7e9759214688d4653143235893a55f68b463f128"},
 ]
 
 [package.dependencies]
