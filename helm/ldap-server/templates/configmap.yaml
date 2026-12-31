@@ -21,6 +21,7 @@ data:
   SAML_METADATA_URL: {{ include "ldap-server.samlMetadataUrl" . | quote }}
   SAML_METADATA_URL_INTERNAL: {{ include "ldap-server.samlMetadataUrlInternal" . | quote }}
   SERVICE_PROVIDERS: {{ include "ldap-server.samlServiceProviders" . | quote }}
+  IDP_METADATA_FETCH_TIMEOUT: {{ .Values.ldapServer.config.idpMetadataFetchTimeoutSeconds | required ".Values.ldapServer.config.idpMetadataFetchTimeoutSeconds is required" | int | quote }}
   {{- if .Values.ldapServer.tls.enabled }}
   TLS_MODE: "secure"
   CA_CERT_FILE: "{{ .Values.ldapServer.tls.caCertificateFile }}"
